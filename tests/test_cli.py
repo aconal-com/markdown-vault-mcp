@@ -803,6 +803,33 @@ class TestBuildCollectionConfigFields:
 
         assert collection._index_path == custom_index
 
+    def test_embedding_provider_propagated_on_success(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Embedding provider is wired up when ``get_embedding_provider`` succeeds."""
+        from markdown_vault_mcp.cli import _build_collection
+
+        vault = tmp_path / "vault"
+        vault.mkdir()
+
+        monkeypatch.setenv("MARKDOWN_VAULT_MCP_SOURCE_DIR", str(vault))
+        monkeypatch.setenv(
+            "MARKDOWN_VAULT_MCP_EMBEDDINGS_PATH", str(tmp_path / "vecs.npy")
+        )
+
+        mock_provider = MagicMock(name="embedding_provider")
+
+        args = _build_parser().parse_args(["index"])
+        with patch(
+            "markdown_vault_mcp.providers.get_embedding_provider",
+            return_value=mock_provider,
+        ):
+            collection = _build_collection(args)
+
+        assert collection._embedding_provider is mock_provider
+
 
 class TestCmdSearchJsonOutput:
     """Verify --json flag in _cmd_search produces valid parseable output."""
